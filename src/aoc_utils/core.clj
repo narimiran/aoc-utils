@@ -593,9 +593,9 @@
   elaborate predicate, i.e. everything that the `doseq` built-in does."
   {:clj-kondo/lint-as 'clojure.core/doseq}
   [seq-exprs]
-  `(let [counter# (atom 0)]
+  `(let [counter# (volatile! 0)]
      (doseq ~seq-exprs
-       (swap! counter# inc))
+       (vswap! counter# inc))
      @counter#))
 
 (defn sum-map
@@ -661,8 +661,8 @@
   (^long [] 1)
   (^long [x] x)
   (^long [^long a ^long b]
-   (/ (* a b)
-      (gcd a b))))
+   (* (quot a (gcd a b))
+      b)))
 
 
 (defn count-digits
@@ -680,10 +680,7 @@
 (defn sign
   "Sign of a number."
   ^long [^long x]
-  (cond
-    (pos? x) 1
-    (neg? x) -1
-    :else 0))
+  (Long/signum x))
 
 (defn divisible?
   "Check if `n` is divisible by `n`."
@@ -716,23 +713,22 @@
   "A faster version of `not-any?`."
   [pred xs]
   (reduce
-   (fn [acc x]
+   (fn [_ x]
      (if (pred x)
        (reduced false)
-       acc))
+       true))
    true
    xs))
 
 (defn array-none?
   "Much much faster version of `not-any?` for long-arrays."
   [pred ^longs arr]
-  (loop [idx (dec (alength arr))
-         acc true]
+  (loop [idx (dec (alength arr))]
     (if (neg? idx)
-      acc
+      true
       (if (pred (aget arr idx))
         false
-        (recur (dec idx) acc)))))
+        (recur (dec idx))))))
 
 
 (defn update-2
