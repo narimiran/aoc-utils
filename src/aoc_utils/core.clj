@@ -10,7 +10,7 @@
 ;; ## Reading input files
 
 (defn read-input
-  "Read contents of an input file.
+  "Read the contents of an input file.
 
   Assumes:
 
@@ -18,10 +18,10 @@
   - inputs have `.txt` extension
   - if passing a single digit as a parameter, it zero-pads it"
   [file]
-  (let [name (if (int? file)
-               (format "%02d" file)
-               file)]
-    (str/trim-newline (slurp (str "../inputs/" name ".txt")))))
+  (let [filename (if (int? file)
+                   (format "%02d" file)
+                   file)]
+    (str/trim-newline (slurp (str "../inputs/" filename ".txt")))))
 
 
 
@@ -63,18 +63,21 @@
     (loop [idx 0
            acc (transient [])]
       (if (= idx n) (persistent! acc)
-          (let [d (.charAt s idx)]
+          (let [c (.charAt s idx)]
             (recur (inc idx)
-                   (if (Character/isDigit d)
-                     (conj! acc (Character/digit d 10))
-                     acc)))))))
+                   (let [d (Character/digit c 10)]
+                     (cond-> acc
+                       (>= d 0) (conj! d)))))))))
 
 
 (defn words
   "Split a string into words, based on `word-sep`. If `word-sep` is
   not provided, it splits on (multiple) whitespace."
-  [s & [word-sep]]
-  (str/split s (or word-sep #"\s+")))
+  ([s] (str/split s #"\s+"))
+  ([s word-sep]
+   (if (nil? word-sep)
+     (words s)
+     (str/split s word-sep))))
 
 (defn- parser-fn [parse-fn word-sep]
   (case parse-fn
@@ -93,7 +96,7 @@
   function or one of the following:
 
   - `:int` - parse a single integer
-  - `:ints`- get all integers
+  - `:ints` - get all integers
   - `:nats` - get all natural numbers, i.e. ignore the `-` sign
   - `:digits` - extract all single digits
   - `:chars` - make a vector of chars
@@ -110,23 +113,23 @@
   We can pass any function as `parse-fn` or use one of the following:
 
   - `:int` - parse a single integer
-  - `:ints`- get all integers
+  - `:ints` - get all integers
   - `:nats` - get all natural numbers, i.e. ignore the `-` sign
   - `:digits` - extract all single digits
   - `:chars` - make a vector of chars
   - `:words` - make a vector of words
   - `:keywords` - make a vector of keywords"
-  [input & [parse-fn word-sep nl-sep]]
+  [^String input & [parse-fn word-sep]]
   (let [f (parser-fn parse-fn word-sep)]
-    (mapv f (str/split input (or nl-sep #"\n")))))
+    (mapv f (.split input "\n"))))
 
 
 (defn parse-paragraphs
   "Split `input` into paragraphs (separated by a blank line).
   Parse each paragraph based on `parse-fn`."
-  [input & [parse-fn word-sep]]
+  [^String input & [parse-fn word-sep]]
   (mapv #(parse-lines % parse-fn word-sep)
-        (parse-lines input nil nil #"\n\n")))
+        (.split input "\n\n")))
 
 
 

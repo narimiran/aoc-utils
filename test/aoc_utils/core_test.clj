@@ -5,7 +5,7 @@
 
 
 (def int-lines "123\n-456\n789")
-(def ints-lines "1 2 3\n4 -5 6\n7 8 9")
+(def ints-lines "-11 22 3\n4 -5 6\n77 8 -99")
 (def char-lines "abc\ndef\nghi")
 (def word-lines "a  b c\nd e  f\ng   h   i")
 (def comma-sep "ab cd,ef gh\nij kl,mn op")
@@ -25,8 +25,8 @@
     (test-parsing int-lines :int    [123 -456 789])
     (test-parsing int-lines :nats   [[123] [456] [789]])
     (test-parsing int-lines :digits [[1 2 3] [4 5 6] [7 8 9]])
-    (test-parsing ints-lines :ints  [[1 2 3] [4 -5 6] [7 8 9]])
-    (test-parsing ints-lines :nats  [[1 2 3] [4 5 6] [7 8 9]]))
+    (test-parsing ints-lines :ints  [[-11 22 3] [4 -5 6] [77 8 -99]])
+    (test-parsing ints-lines :nats  [[11 22 3] [4 5 6] [77 8 99]]))
   (testing "chars"
     (test-parsing char-lines        ["abc" "def" "ghi"])
     (test-parsing char-lines :chars [[\a \b \c] [\d \e \f] [\g \h \i]]))
@@ -46,10 +46,6 @@
     (is (= [[:ab :cd :ef :gh] [:ij :kl :mn :op]]
            (aoc/parse-lines comma-sep :keywords #",| "))))
   (testing "pragraphs"
-    (is (= ["1,2\n3,4" "5,6\n7,8"]
-           (aoc/parse-lines int-paragraphs nil nil #"\n\n")))
-    (is (= [[1 2 3 4] [5 6 7 8]]
-           (aoc/parse-lines int-paragraphs :ints nil #"\n\n")))
     (is (= [["1,2" "3,4"] ["5,6" "7,8"]]
            (aoc/parse-paragraphs int-paragraphs)))
     (is (= [[[1 2] [3 4]] [[5 6] [7 8]]]
