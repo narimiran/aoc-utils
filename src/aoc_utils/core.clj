@@ -419,7 +419,7 @@
         4 neighbours-4
         8 neighbours-8
         :x diagonals
-        (throw (Exception. "aoc: wrong number of neighbours")))))
+        (throw (ex-info "aoc: wrong number of neighbours" {:nb-num nb-num})))))
 
 
 (defn- build-path [current seen]
@@ -444,7 +444,7 @@
              :head #(first (peek %))
              :push (fn [q pt ^long cost]
                      (assoc q [pt cost] (+ cost (long (heuristic pt)))))}
-    (throw (Exception. "aoc: unknown graph algorithm"))))
+    (throw (ex-info "aoc: unknown graph algorithm" {:algo algo}))))
 
 (defn- seen-cost [seen pt limit]
   (if-let [[_ cost] (seen pt)]
