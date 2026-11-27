@@ -31,27 +31,28 @@
 (defn integers
   "Extracts all integers from a string.
   It can ignore `-` if `negative=false`, e.g. for ranges `23-45`."
-  [^String s & {:keys [negative?]
-                :or {negative? true}}]
-  (let [len (count s)]
-    (loop [i 0
-           acc (transient [])]
-      (if (= i len) (persistent! acc)
-          (let [c (.charAt s i)]
-            (if (or (Character/isDigit c)
-                    (and negative?
-                         (= c \-)
-                         (< (inc i) len)
-                         (Character/isDigit (.charAt s (inc i)))))
-              (let [start i
-                    end (loop [j (inc i)]
-                          (if (and (< j len)
-                                   (Character/isDigit (.charAt s j)))
-                            (recur (inc j))
-                            j))
-                    n (parse-long (subs s start end))]
-                (recur (long end) (conj! acc n)))
-              (recur (inc i) acc)))))))
+  ([^String s] (integers s true))
+  ([^String s negative?]
+   (let [len (.length s)]
+      (loop [i 0
+             n 0
+             minus? false
+             nr? false
+             acc (transient [])]
+        (if (= i len)
+          (persistent! (cond-> acc
+                         nr?  (conj! (if minus? (- n) n))))
+          (let [c (.charAt s i)
+                d (Character/digit c 10)]
+            (if (neg? d)
+              (let [acc' (cond-> acc
+                           nr? (conj! (if minus? (- n) n)))
+                    minus?' (and negative?
+                                 (= \- c)
+                                 (< (inc i) len)
+                                 (Character/isDigit (.charAt s (inc i))))]
+                (recur (inc i) 0 minus?' false acc'))
+             (recur (inc i) (+ (* 10 n) d) minus? true acc))))))))
 
 
 (defn string->digits
@@ -79,7 +80,7 @@
   (case parse-fn
     :int      parse-long
     :ints     integers
-    :nats     #(integers % {:negative? false})
+    :nats     #(integers % false)
     :digits   string->digits
     :chars    vec
     :words    #(words % word-sep)
