@@ -152,43 +152,41 @@
                     (grid-get grid x y default))
      :else        (grid-get grid pt default nil)))
   ([grid x y default]
-   (try ((grid y) x)
-        (catch IndexOutOfBoundsException _
-          default))))
+   (get (get grid y) x default)))
 
 
 (defn- create-grid-aux
   "Create a hashmap representation of a grid from a 2D vector."
-  ([v preds multi]
-   (let [h       (count v)
-         w       (count (first v))
-         multi   (when multi (long multi))
-         pos-fn  (if multi
-                   (fn [^long i ^long j] (+ (* j (long multi)) i))
-                   (fn [i j] [i j]))
-         set-add (fnil conj (if multi (i/int-set) #{}))
-         map-add (fnil conj (if multi (i/int-map) {}))
-         preds'  (mapv (fn [[k kw]]
-                         (let [single-pred? (char? k)]
-                           [single-pred? (if single-pred? #(= k %) k) kw]))
-                       preds)]
-     (reduce-kv
-      (fn [acc j row]
-        (reduce-kv (fn [acc i c]
-                     (if-let [[single-pred? kw]
-                              (some (fn [[single-pred? test-fn kw]]
-                                      (when (test-fn c)
-                                        [single-pred? kw]))
-                                    preds')]
-                       (let [pos (pos-fn i j)]
-                         (if single-pred?
-                           (update acc kw set-add pos)
-                           (update acc kw map-add [pos c])))
-                       acc))
-                   acc
-                   (vec row)))
-      {:height h, :width w, :size (when (= h w) h)}
-      v))))
+  [v preds multi]
+  (let [h       (count v)
+        w       (count (first v))
+        multi   (when multi (long multi))
+        pos-fn  (if multi
+                  (fn [^long i ^long j] (+ (* j (long multi)) i))
+                  (fn [i j] [i j]))
+        set-add (fnil conj (if multi (i/int-set) #{}))
+        map-add (fnil conj (if multi (i/int-map) {}))
+        preds'  (mapv (fn [[k kw]]
+                        (let [single-pred? (char? k)]
+                          [single-pred? (if single-pred? #(= k %) k) kw]))
+                      preds)]
+    (reduce-kv
+     (fn [acc j row]
+       (reduce-kv (fn [acc i c]
+                    (if-let [[single-pred? kw]
+                             (some (fn [[single-pred? test-fn kw]]
+                                     (when (test-fn c)
+                                       [single-pred? kw]))
+                                   preds')]
+                      (let [pos (pos-fn i j)]
+                        (if single-pred?
+                          (update acc kw set-add pos)
+                          (update acc kw map-add [pos c])))
+                      acc))
+                  acc
+                  (vec row)))
+     {:height h, :width w, :size (when (= h w) h)}
+     v)))
 
 
 (defn create-grid
@@ -204,7 +202,7 @@
   - each predicate defined in the `preds` parameter:
     - if a predicate was a character, returns a set of points
     - otherwise, returns a map of points to matching characters"
-  ([v preds] (create-grid-aux v preds nil)))
+  [v preds] (create-grid-aux v preds nil))
 
 (defn create-hashed-grid
   "Create a hashmap representation of a grid from a 2D vector, where each
@@ -268,17 +266,21 @@
 
 
 (defn left-turn
-  "Assumes left-hand coord system (positive y goes down)."
+  "Assumes left-hand coord system (positive y goes down).
+
+  Down -> Right -> Up -> Left."
   [[^long x ^long y]]
   [y (- x)])
 
 (defn right-turn
-  "Assumes left-hand coord system (positive y goes down)."
+  "Assumes left-hand coord system (positive y goes down).
+
+  Down -> Left -> Up -> Right."
   [[^long x ^long y]]
   [(- y) x])
 
 (defn inside?
-  "Check if a point (x, y) is inside of a square/rectangle of a given size."
+  "Check if a point (x, y) is inside a square/rectangle of a given size."
   ([size [x y]] (inside? size size x y))
   ([size x y]   (inside? size size x y))
   ([^long size-x ^long size-y ^long x ^long y]
@@ -302,13 +304,15 @@
 
   If `pred` is specified, returns only those neighbours that satisfy it."
   ([[^long x ^long y]]
-   [[(dec x) (dec y)] [(inc x) (dec y)] [(dec x) (inc y)] [(inc x) (inc y)]])
+   (let [x- (dec x), x+ (inc x)
+         y- (dec y), y+ (inc y)]
+     [[x- y-] [x+ y-] [x- y+] [x+ y+]]))
   ([pt pred]
    (filterv pred (diagonals pt))))
 
 
 (def offsets-8
-  "Eight neighbouring offset of a 2D point."
+  "Eight neighbouring offsets of a 2D point."
   [[-1 -1] [-1 0] [-1 1]
    [ 0 -1]        [ 0 1]
    [ 1 -1] [ 1 0] [ 1 1]])
@@ -333,7 +337,7 @@
 
 (defn manhattan-3d
   "Manhattan distance of a 3D point or between two 3D points."
-  (^long [p] (manhattan-3d p [0 0 0]))
+  (^long [pt] (manhattan-3d pt [0 0 0]))
   (^long [[^long x1 ^long y1 ^long z1] [^long x2 ^long y2 ^long z2]]
    (+ (abs (- x1 x2))
       (abs (- y1 y2))
@@ -385,7 +389,7 @@
 
 
 (defn inside-3d?
-  "Check if a 3D point (x, y, z) is inside of a cube of a given size."
+  "Check if a 3D point (x, y, z) is inside a cube of a given size."
   ([size [x y z]] (inside-3d? size x y z))
   ([^long size ^long x ^long y ^long z]
    (and (<= 0 x) (< x size)
