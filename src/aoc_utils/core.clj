@@ -1,8 +1,9 @@
 (ns aoc-utils.core
-  (:require [clojure.string :as str]
+  (:require [clojure.data.int-map :as i]
+            [clojure.data.priority-map :refer [priority-map]]
             [clojure.math :as math]
-            [clojure.data.int-map :as i]
-            [clojure.data.priority-map :refer [priority-map]]))
+            [clojure.string :as str])
+  (:import [java.util HashMap]))
 
 
 
@@ -741,3 +742,39 @@
   [m k1 k2 k3 v]
   (let [m2 (m k1)]
     (assoc m k1 (assoc-2 m2 k2 k3 v))))
+
+
+(defn memo
+  "A faster variant of the built-in `memoize` function.
+  Not thread-safe."
+  [f]
+  (let [mem (HashMap.)
+        missing (Object.)]
+    (fn
+      ([a]
+       (let [v (.getOrDefault mem a missing)]
+         (if (identical? v missing)
+           (let [ret (f a)]
+             (.put mem a ret) ret)
+           v)))
+      ([a b]
+       (let [k [a b]
+             v (.getOrDefault mem k missing)]
+         (if (identical? v missing)
+           (let [ret (f a b)]
+             (.put mem k ret) ret)
+           v)))
+      ([a b c]
+       (let [k [a b c]
+             v (.getOrDefault mem k missing)]
+         (if (identical? v missing)
+           (let [ret (f a b c)]
+             (.put mem k ret) ret)
+           v)))
+      ([a b c & more]
+       (let [k (into [a b c] more)
+             v (.getOrDefault mem k missing)]
+         (if (identical? v missing)
+           (let [ret (apply f a b c more)]
+             (.put mem k ret) ret)
+           v))))))
