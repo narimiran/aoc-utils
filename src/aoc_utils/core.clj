@@ -322,12 +322,15 @@
   "Eight neighbours of a 2D point.
 
   If `pred` is specified, returns only those neighbours that satisfy it."
-  ([pt] (neighbours-8 pt identity))
-  ([[^long x ^long y] pred]
-   (into []
-         (comp (map (fn [[^long dx ^long dy]] [(+ x dx) (+ y dy)]))
-               (filter pred))
-         offsets-8)))
+  ([[^long x ^long y]]
+   (let [x- (dec x), x+ (inc x)
+         y- (dec y), y+ (inc y)]
+     [[x- y-] [x y-] [x+ y-]
+      [x- y]         [x+ y]
+      [x- y+] [x y+] [x+ y+]]))
+  ([pt pred]
+   (filterv pred (neighbours-8 pt))))
+
 
 
 
