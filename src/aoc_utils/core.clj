@@ -455,7 +455,7 @@
 (defn traverse
   "General graph traversal function. Not very performant. Not very pretty.
 
-  The first argument, `algo` is one of: `:dfs`, `:bfs`, `:dijk` or `a-star`.
+  The first argument, `algo` is one of: `:dfs`, `:bfs`, `:dijk` or `:a-star`.
 
   The second argument is a map with various (mostly optional) keys.
   At minimum, you need to provide `:start` and `:end` points, and a set of `:walls`.
@@ -467,7 +467,7 @@
   - `nb-cond`: a valid neighbour needs to satisfy this predicate
   - `size` or `size-x`+`size-y`: outer bounds; outside points are skipped
   - `end-cond`: stop if a point satisfies this predicate (default: `:end`)
-  - `steps-limit`: stop if you reached this limit
+  - `steps-limit`: stop when you reached this limit
   - `cost-fn`: cost function of going from a point to a point (default: 1)
   - `heuristic`: for A* (default: Manhattan distance to `:end`)
   - `allow-revisits?`: revisit points (default: false)
@@ -532,28 +532,28 @@
 
 
 (defn dfs
-  "Traverse a graph using the DFS alorithm.
+  "Traverse a graph using the DFS algorithm.
 
   See [[traverse]] for more details."
   [options]
   (traverse :dfs options))
 
 (defn bfs
-  "Traverse a graph using the BFS alorithm.
+  "Traverse a graph using the BFS algorithm.
 
   See [[traverse]] for more details."
   [options]
   (traverse :bfs options))
 
 (defn a-star
-  "Traverse a graph using the A* alorithm.
+  "Traverse a graph using the A* algorithm.
 
   See [[traverse]] for more details."
   [options]
   (traverse :a-star options))
 
 (defn dijkstra
-  "Traverse a graph using the Dijkstra's alorithm.
+  "Traverse a graph using the Dijkstra's algorithm.
 
   See [[traverse]] for more details."
   [options]
@@ -573,7 +573,7 @@
 (defn indexed
   "Create a seq of `[idx el]` pairs from a `coll`.
 
-  If `start` is provided, it is used as a first index, otherwise 0."
+  If `start` is provided, it is used as the first index, otherwise 0."
   ([coll]
    (map-indexed vector coll))
   ([coll start]
@@ -599,38 +599,38 @@
      @counter#))
 
 (defn sum-map
-  "Map a function to a collection and take a sum of the results."
+  "Map a function over a collection and take the sum of the results."
   [f xs]
   (transduce (map f) + xs))
 
 (defn sum-map-indexed
   "Map a function (which takes two arguments `idx` and `el`)
-  to a collection and take a sum of the results."
+  over a collection and take the sum of the results."
   [f xs]
   (transduce (map-indexed f) + xs))
 
 (defn sum-pmap
-  "Parallel map a function to a collection and take a sum of the results."
+  "Parallel map a function over a collection and take the sum of the results."
   [f xs]
   (reduce + (pmap f xs)))
 
 (defn prod-map
-  "Map a function to a collection and take a product of the results."
+  "Map a function over a collection and take the product of the results."
   [f xs]
   (transduce (map f) * xs))
 
 (defn max-map
-  "Map a function to a collection and find a maximum value of the results."
+  "Map a function over a collection and find the maximum value of the results."
   [f xs]
   (reduce max (map f xs)))
 
 (defn max-pmap
-  "Parallel map a function to a collection and find a maximum value of the results."
+  "Parallel map a function over a collection and find the maximum value of the results."
   [f xs]
   (reduce max (pmap f xs)))
 
 (defn find-first
-  "Find first element of a collection which satisfies the predicate."
+  "Find the first element of a collection which satisfies the predicate."
   [pred xs]
   (reduce
    (fn [_ x]
@@ -639,7 +639,7 @@
    xs))
 
 (defn find-first-index
-  "Returns the index of the first element which satisfies the predicate."
+  "Find the index of the first element which satisfies the predicate."
   [pred xs]
   (reduce-kv
    (fn [_ idx x]
@@ -666,7 +666,9 @@
 
 
 (defn count-digits
-  "Slightly faster than `((comp count str) n)`."
+  "Number of digits.
+
+  Slightly faster than `((comp count str) n)`."
   ^long [^long n]
   (cond
     (zero? n) 1
@@ -683,7 +685,7 @@
   (Long/signum x))
 
 (defn divisible?
-  "Check if `n` is divisible by `n`."
+  "Check if `n` is divisible by `d`."
   [^long n ^long d]
   (zero? (long (mod n d))))
 
@@ -721,7 +723,7 @@
    xs))
 
 (defn array-none?
-  "Much much faster version of `not-any?` for long-arrays."
+  "Much, much faster version of `not-any?` for long arrays."
   [pred ^longs arr]
   (loop [idx (dec (alength arr))]
     (if (neg? idx)
