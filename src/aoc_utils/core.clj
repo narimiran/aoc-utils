@@ -30,7 +30,7 @@
 
 (defn integers
   "Extracts all integers from a string.
-  It can ignore `-` if `negative=false`, e.g. for ranges `23-45`."
+  It can ignore `-` if you pass `false` as a second argument, e.g. for ranges `23-45`."
   ([^String s] (integers s true))
   ([^String s negative?]
    (let [len (.length s)]
@@ -74,10 +74,7 @@
   "Split a string into words, based on `word-sep`. If `word-sep` is
   not provided, it splits on (multiple) whitespace."
   ([s] (str/split s #"\s+"))
-  ([s word-sep]
-   (if (nil? word-sep)
-     (words s)
-     (str/split s word-sep))))
+  ([s word-sep] (str/split s (or word-sep #"\s+"))))
 
 (defn- parser-fn [parse-fn word-sep]
   (case parse-fn
@@ -121,7 +118,7 @@
   - `:keywords` - make a vector of keywords"
   [^String input & [parse-fn word-sep]]
   (let [f (parser-fn parse-fn word-sep)]
-    (mapv f (.split input "\n"))))
+    (mapv f (str/split input #"\n"))))
 
 
 (defn parse-paragraphs
@@ -129,7 +126,7 @@
   Parse each paragraph based on `parse-fn`."
   [^String input & [parse-fn word-sep]]
   (mapv #(parse-lines % parse-fn word-sep)
-        (.split input "\n\n")))
+        (str/split input #"\n\n")))
 
 
 
