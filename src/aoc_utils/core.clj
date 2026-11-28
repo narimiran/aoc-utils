@@ -310,9 +310,9 @@
 
 (def offsets-8
   "Eight neighbouring offsets of a 2D point."
-  [[-1 -1] [-1 0] [-1 1]
-   [ 0 -1]        [ 0 1]
-   [ 1 -1] [ 1 0] [ 1 1]])
+  [[-1 -1] [0 -1] [1 -1]
+   [-1  0]        [1  0]
+   [-11 1] [0  1] [1  1]])
 
 
 (defn neighbours-8
@@ -464,7 +464,7 @@
   - `:nb-cond`: a valid neighbour needs to satisfy this predicate
   - `:size` or `:size-x`+`:size-y`: outer bounds; outside points are skipped
   - `:end-cond`: stop if a point satisfies this predicate (default: `:end`)
-  - `:steps-limit`: stop when  the steps reach this limit
+  - `:steps-limit`: stop when the steps reach this limit
   - `:cost-fn`: cost function of going from a point to a point (default: 1)
   - `:heuristic`: for A* (default: Manhattan distance to `:end`)
   - `:allow-revisits?`: revisit points (default: false)
@@ -687,14 +687,14 @@
               inc)))
 
 (defn sign
-  "Sign of a number."
+  "Sign of an integer."
   ^long [^long x]
   (Long/signum x))
 
 (defn divisible?
   "Check if `n` is divisible by `d`."
   [^long n ^long d]
-  (zero? (long (mod n d))))
+  (zero? (rem n d)))
 
 
 (defn binary-search
