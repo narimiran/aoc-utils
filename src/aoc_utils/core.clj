@@ -450,50 +450,55 @@
 
 
 (defn traverse
-  "General graph traversal function. Not very performant. Not very pretty.
+  "General graph traversal function.
 
-  The first argument, `algo` is one of: `:dfs`, `:bfs`, `:dijk` or `:a-star`.
+  The first argument, `algo`, is one of: `:dfs`, `:bfs`, `:dijk` or `:a-star`.
 
   The second argument is a map with various (mostly optional) keys.
   At minimum, you need to provide `:start` and `:end` points, and a set of `:walls`.
 
   Optional keys:
 
-  - `nb-num` or `nb-func`: number of neighbours (4 (default), 8 or `:x` for diagonals)
-    or a custom function
-  - `nb-cond`: a valid neighbour needs to satisfy this predicate
-  - `size` or `size-x`+`size-y`: outer bounds; outside points are skipped
-  - `end-cond`: stop if a point satisfies this predicate (default: `:end`)
-  - `steps-limit`: stop when you reached this limit
-  - `cost-fn`: cost function of going from a point to a point (default: 1)
-  - `heuristic`: for A* (default: Manhattan distance to `:end`)
-  - `allow-revisits?`: revisit points (default: false)
-  - `side-effect`: function to be called on every step (it can be `println` for debugging)
+  - `:nb-num` or `:nb-func`: number of neighbours (4 (default), 8 or `:x` for diagonals)
+    or a custom function from a point to its neighbours
+  - `:nb-cond`: a valid neighbour needs to satisfy this predicate
+  - `:size` or `:size-x`+`:size-y`: outer bounds; outside points are skipped
+  - `:end-cond`: stop if a point satisfies this predicate (default: `:end`)
+  - `:steps-limit`: stop when  the steps reach this limit
+  - `:cost-fn`: cost function of going from a point to a point (default: 1)
+  - `:heuristic`: for A* (default: Manhattan distance to `:end`)
+  - `:allow-revisits?`: revisit points (default: false)
+  - `:side-effect`: function to be called on every step (it can be `println` for debugging)
 
-  It's best to read the function's source code to understand what each does."
+  When the traversal stops, returns a map with:
+
+  - `:current`: the current point (or `nil` if the queue ran out)
+  - `:steps`: number of steps taken
+  - `:queue`: the remaining queue
+  - `:count`: number of all visited points
+  - `:seen`: a function returning a set of all visited points
+  - `:costs`: a function returning a map of each point and its cost
+  - `:path`: a function returning the path from `:start` to `:current`"
   [algo {:keys [start end walls size size-x size-y
                 nb-func nb-num nb-cond end-cond
                 cost-fn heuristic steps-limit
                 allow-revisits? side-effect]
          :or {nb-num 4
               walls  #{}
-              nb-cond (constantly true)
-              cost-fn (constantly 1)
               steps-limit 999999}}]
   (let [limit (long steps-limit)
         heuristic (or heuristic
                       (if end
                         (fn [pt] (manhattan pt end))
-                        (constantly 0)))
+                        (fn [_] 0)))
         end? (or end-cond #(= end %))
         inbounds? (cond
                     size #(inside? size %)
-                    (and size-x size-y) (fn [[x y]] (inside? size-x size-y x y))
-                    :else (constantly true))
+                    (and size-x size-y) (fn [[x y]] (inside? size-x size-y x y)))
         valid? (fn [pt]
-                 (and (inbounds? pt)
+                 (and (or (nil? inbounds?) (inbounds? pt))
                       (not (walls pt))
-                      (nb-cond pt)))
+                      (or (nil? nb-cond) (nb-cond pt))))
         nb-fn (neighbours-fn nb-func nb-num)
         {:keys [init head push]} (algos algo start heuristic)]
     (loop [queue init
@@ -501,29 +506,34 @@
       (let [[current steps] (head queue)]
         (when side-effect
           (side-effect {:pt current, :steps steps, :seen seen, :queue queue}))
-        (cond
-          (or (nil? current)
-              (>= (long steps) limit)
-              (end? current)) {:steps   steps
-                               :current current
-                               :count   (count seen)
-                               :queue   queue
-                               ; fns, so these are not built if not needed:
-                               :seen    #(set (keys seen))
-                               :costs   #(into {} (map (fn [[k [_ s]]] [k s]) seen))
-                               :path    #(build-path current seen)}
-          :else
-          (let [[queue' seen']
-                (reduce (fn [[q s :as acc] nb]
-                          (if (valid? nb)
-                            (let [cost (+ (long steps) (long (cost-fn current nb)))]
-                              (if (or allow-revisits?
-                                      (< cost (long (seen-cost s nb limit))))
-                                [(push q nb cost) (assoc s nb [current cost])]
-                                acc))
-                            acc))
-                        [(pop queue) seen]
-                        (nb-fn current))]
+        (if (or (nil? current)
+                (>= (long steps) limit)
+                (end? current))
+          {:steps   steps
+           :current current
+           :count   (count seen)
+           :queue   queue
+           ; fns, so these are not built if not needed:
+           :seen    #(set (keys seen))
+           :costs   #(update-vals seen second)
+           :path    #(build-path current seen)}
+          (let [nbs (vec (nb-fn current))
+                len (count nbs)
+                steps (long steps)
+                [queue' seen']
+                (loop [i 0
+                       q (pop queue)
+                       s seen]
+                  (if (= i len)
+                    [q s]
+                    (let [nb (nth nbs i)]
+                      (if (valid? nb)
+                        (let [cost (+ steps (if cost-fn (long (cost-fn current nb)) 1))]
+                          (if (or allow-revisits?
+                                  (< cost (long (seen-cost s nb limit))))
+                            (recur (inc i) (push q nb cost) (assoc s nb [current cost]))
+                            (recur (inc i) q s)))
+                        (recur (inc i) q s)))))]
             (recur queue' seen')))))))
 
 
