@@ -269,7 +269,16 @@
       (is (= 7 (:steps (aoc/a-star {:start start
                                     :end end
                                     :walls with-hole
-                                    :size size})))))))
+                                    :size size})))))
+    (testing "bidi-bfs"
+      (is (= 13 (aoc/bidi-bfs {:start start
+                               :end end
+                               :walls walls
+                               :size size})))
+      (is (= 7 (aoc/bidi-bfs {:start start
+                              :end end
+                              :walls with-hole
+                              :size size}))))))
 
 
 

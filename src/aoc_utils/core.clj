@@ -3,7 +3,7 @@
             [clojure.data.priority-map :refer [priority-map]]
             [clojure.math :as math]
             [clojure.string :as str])
-  (:import [java.util HashMap]))
+  (:import [java.util ArrayList HashMap HashSet]))
 
 
 
@@ -565,6 +565,59 @@
   See [[traverse]] for more details."
   [options]
   (traverse :dijk options))
+
+
+
+(defn bidi-bfs
+  "Find the length of the shortest path between two points with bidirectional BFS.
+
+  For a simple case of a known start and end point and when only the length
+  of the path is needed, this is faster than the regular, unidirectional, BFS.
+  If you need more flexibility, use [[traverse]]."
+  [{:keys [start end walls size size-x size-y
+           nb-func nb-num nb-cond]
+    :or {nb-num 4 , walls #{}}}]
+  (let [inbounds? (cond
+                    size #(inside? size %)
+                    (and size-x size-y) (fn [[x y]] (inside? size-x size-y x y)))
+        nb-fn  (neighbours-fn nb-func nb-num)
+        valid? (fn [pt]
+                 (and (or (nil? inbounds?) (inbounds? pt))
+                      (or (nil? nb-cond) (nb-cond pt))))
+        expand! (fn [^ArrayList queue ^ArrayList queue'
+                     ^HashSet seen ^HashSet seen*]
+                  (let [len (.size queue)]
+                    (loop [i 0]
+                      (when (< i len)
+                        (let [nbs  (vec (nb-fn (.get queue i)))
+                              nbs-len (count nbs)
+                              hit? (loop [j 0]
+                                     (when (< j nbs-len)
+                                       (let [nb (nth nbs j)]
+                                         (if (and (valid? nb)
+                                                  (.add seen nb)) ; returns false for an existing element
+                                           (if (.contains seen* nb)
+                                             true
+                                             (do (.add queue' nb)
+                                                 (recur (inc j))))
+                                           (recur (inc j))))))]
+                          (or hit?
+                              (recur (inc i))))))))]
+    (loop [queue  (doto (ArrayList.) (.add start))
+           seen   (HashSet. ^java.util.Collection (conj walls start))
+           depth  0
+           queue* (doto (ArrayList.) (.add end))
+           seen*  (HashSet. ^java.util.Collection (conj walls end))
+           depth* 0]
+      (cond
+        (or (.isEmpty queue) (.isEmpty queue*)) nil
+        (> (.size queue) (.size queue*)) (recur queue* seen* depth*
+                                                queue  seen  depth)
+        :else (let [queue' (ArrayList.)]
+                (if (expand! queue queue' seen seen*)
+                  (+ depth depth* 1)
+                  (recur queue* seen* depth*
+                         queue' seen (inc depth))))))))
 
 
 
