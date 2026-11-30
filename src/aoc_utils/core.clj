@@ -122,8 +122,17 @@
   - `:words` - make a vector of words
   - `:keywords` - make a vector of keywords"
   [^String input & [parse-fn word-sep]]
-  (let [f (parser-fn parse-fn word-sep)]
-    (mapv f (str/split input #"\n"))))
+  (let [f   (parser-fn parse-fn word-sep)
+        len (long (loop [n (.length input)] ; trim trailing newlines
+                    (if (and (pos? n) (= \newline (.charAt input (dec n))))
+                      (recur (dec n))
+                      n)))]
+    (loop [start 0
+           acc   (transient [])]
+      (let [end (.indexOf input "\n" start)]
+        (if (or (neg? end) (>= end len))
+          (persistent! (conj! acc (f (subs input start len))))
+          (recur (inc end) (conj! acc (f (subs input start end)))))))))
 
 
 (defn parse-paragraphs
