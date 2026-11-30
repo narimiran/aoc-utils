@@ -170,35 +170,39 @@
   "Create a hashmap representation of a grid from a 2D vector."
   [v preds multi]
   (let [h       (count v)
-        w       (count (first v))
-        multi   (when multi (long multi))
-        pos-fn  (if multi
-                  (fn [^long i ^long j] (+ (* j (long multi)) i))
-                  (fn [i j] [i j]))
-        set-add (fnil conj (if multi (i/int-set) #{}))
-        map-add (fnil conj (if multi (i/int-map) {}))
-        preds'  (mapv (fn [[k kw]]
-                        (let [single-pred? (char? k)]
-                          [single-pred? (if single-pred? #(= k %) k) kw]))
-                      preds)]
-    (reduce-kv
-     (fn [acc j row]
-       (reduce-kv (fn [acc i c]
-                    (if-let [[single-pred? kw]
-                             (some (fn [[single-pred? test-fn kw]]
-                                     (when (test-fn c)
-                                       [single-pred? kw]))
-                                   preds')]
-                      (let [pos (pos-fn i j)]
-                        (if single-pred?
-                          (update acc kw set-add pos)
-                          (update acc kw map-add [pos c])))
-                      acc))
-                  acc
-                  (vec row)))
-     {:height h, :width w, :size (when (= h w) h)}
-     v)))
-
+        w       (count (nth v 0))
+        hashed? (some? multi)
+        mult    (long (or multi 0))
+        checks  (mapv (fn [[k v]]
+                        [(if (char? k) #(= k %) k)
+                         (char? k)
+                         v])
+                      preds)
+        len     (count checks)
+        accs    (object-array (repeatedly len #(transient [])))]
+    (when (and hashed? (< mult w))
+      (throw (ex-info "aoc: too small `multi` for the grid width"
+                      {:width w, :multi mult})))
+    (dotimes [j h]
+      (let [row (nth v j)]
+        (dotimes [i w]
+          (let [c (nth row i)]
+            (loop [idx 0]
+              (when (< idx len)
+                (let [[test set? _] (nth checks idx)]
+                  (if (test c)
+                    (let [pos (if hashed? (+ (* j mult) i) [i j])]
+                      (aset accs idx (conj! (aget accs idx)
+                                            (if set? pos [pos c]))))
+                    (recur (inc idx))))))))))
+    (let [empty-set (if hashed? (i/int-set) #{})
+          empty-map (if hashed? (i/int-map) {})]
+      (reduce-kv (fn [acc idx [_ set? kw]]
+                   (let [xs (persistent! (aget accs idx))]
+                     (update acc kw
+                             #(into (or % (if set? empty-set empty-map)) xs))))
+                 {:height h, :width w, :size (when (= h w) h)}
+                 checks))))
 
 (defn create-grid
   "Create a hashmap representation of a grid from a 2D vector,
