@@ -24,7 +24,7 @@ Add the following to your `deps.edn` file:
   ,,,
   ; check the latest tag and sha in the releases/tags: 
   ; https://github.com/narimiran/aoc-utils/tags
-  com.github.narimiran/aoc-utils {:git/tag "v0.9.3" :git/sha "e951804"}
+  com.github.narimiran/aoc-utils {:git/tag "v0.13.2" :git/sha "96707ea"}
 }
 ```
 

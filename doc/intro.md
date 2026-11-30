@@ -44,6 +44,26 @@ In short, one of the early tasks might look like this:
 &nbsp;
 
 
+## Installing
+
+Add the following to your `deps.edn` file:
+
+``` clojure
+{:deps
+  ; other deps
+  ,,,
+  ; check the latest tag and sha in the releases/tags: 
+  ; https://github.com/narimiran/aoc-utils/tags
+  com.github.narimiran/aoc-utils {:git/tag "v0.13.2" :git/sha "96707ea"}
+}
+```
+
+
+
+
+&nbsp;
+
+
 ## Reading input files
 
 The [`read-input`](aoc-utils.core.html#var-read-input)
