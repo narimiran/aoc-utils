@@ -30,28 +30,33 @@
 
 (defn integers
   "Extracts all integers from a string.
-  It can ignore `-` if you pass `false` as a second argument, e.g. for ranges `23-45`."
+
+  It can ignore `-` if you pass `false` as a second argument, useful e.g. for
+  ranges like `23-45`.
+  You can pass a custom character as a third argument, denoting a negative number,
+  e.g. `\\L`."
   ([^String s] (integers s true))
-  ([^String s negative?]
+  ([^String s negative?] (integers s negative? \-))
+  ([^String s negative? ^Character neg-char]
    (let [len (.length s)]
-      (loop [i 0
-             n 0
-             minus? false
-             nr? false
-             acc (transient [])]
-        (if (= i len)
-          (persistent! (cond-> acc
-                         nr?  (conj! (if minus? (- n) n))))
-          (let [c (.charAt s i)
-                d (Character/digit c 10)]
-            (if (neg? d)
-              (let [acc' (cond-> acc
-                           nr? (conj! (if minus? (- n) n)))
-                    minus?' (and negative?
-                                 (= \- c)
-                                 (< (inc i) len)
-                                 (Character/isDigit (.charAt s (inc i))))]
-                (recur (inc i) 0 minus?' false acc'))
+     (loop [i 0
+            n 0
+            minus? false
+            nr? false
+            acc (transient [])]
+       (if (= i len)
+         (persistent! (cond-> acc
+                        nr?  (conj! (if minus? (- n) n))))
+         (let [c (.charAt s i)
+               d (Character/digit c 10)]
+           (if (neg? d)
+             (let [acc' (cond-> acc
+                          nr? (conj! (if minus? (- n) n)))
+                   minus?' (and negative?
+                                (= neg-char c)
+                                (< (inc i) len)
+                                (Character/isDigit (.charAt s (inc i))))]
+               (recur (inc i) 0 minus?' false acc'))
              (recur (inc i) (+ (* 10 n) d) minus? true acc))))))))
 
 
