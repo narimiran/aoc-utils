@@ -326,7 +326,7 @@
   "Eight neighbouring offsets of a 2D point."
   [[-1 -1] [0 -1] [1 -1]
    [-1  0]        [1  0]
-   [-11 1] [0  1] [1  1]])
+   [-1  1] [0  1] [1  1]])
 
 
 (defn neighbours-8
