@@ -484,13 +484,13 @@
   - `:nb-cond`: a valid neighbour needs to satisfy this predicate
   - `:size` or `:size-x`+`:size-y`: outer bounds; outside points are skipped
   - `:end-cond`: stop if a point satisfies this predicate (default: `:end`)
-  - `:steps-limit`: stop when the steps pass this limit
+  - `:steps-limit`: stop when the steps reach this limit
   - `:cost-fn`: cost function of going from a point to a point (default: 1)
   - `:heuristic`: for A* (default: Manhattan distance to `:end`)
   - `:allow-revisits?`: revisit points (default: false)
   - `:side-effect`: function to be called on every step (it can be `println` for debugging)
   - `:return`: specify a key you're interested in. The available options are:
-    `:all :steps :current :queue :count :seen :costs :path` (default: :all)
+    `:all :steps :current :queue :count :seen :costs :path` (default: `:all`)
 
   If `:return` is `:all` the function returns a map with:
 
@@ -534,7 +534,7 @@
         (when side-effect
           (side-effect {:pt current, :steps steps, :seen seen, :queue queue}))
         (if (or (nil? current)
-                (> (long steps) limit)
+                (>= (long steps) limit)
                 (end? current))
           (let [results {:steps   steps
                          :current current
