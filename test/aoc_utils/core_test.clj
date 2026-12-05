@@ -270,6 +270,20 @@
                                     :end end
                                     :walls with-hole
                                     :size size})))))
+    (testing "specifying return"
+      (is (= 25 (aoc/a-star {:start start
+                             :size size
+                             :return :count})))
+      (is (= 13 (aoc/dijkstra {:start start
+                               :end end
+                               :walls walls
+                               :size size
+                               :return :steps})))
+      (is (= end (aoc/bfs {:start start
+                           :end end
+                           :walls walls
+                           :size size
+                           :return :current}))))
     (testing "bidi-bfs"
       (is (= 13 (aoc/bidi-bfs {:start start
                                :end end

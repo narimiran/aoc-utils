@@ -466,6 +466,8 @@
     cost
     limit))
 
+(def ^:private allowed-result-keys
+  #{:all :steps :current :queue :count :seen :costs :path})
 
 (defn traverse
   "General graph traversal function.
@@ -482,13 +484,15 @@
   - `:nb-cond`: a valid neighbour needs to satisfy this predicate
   - `:size` or `:size-x`+`:size-y`: outer bounds; outside points are skipped
   - `:end-cond`: stop if a point satisfies this predicate (default: `:end`)
-  - `:steps-limit`: stop when the steps reach this limit
+  - `:steps-limit`: stop when the steps pass this limit
   - `:cost-fn`: cost function of going from a point to a point (default: 1)
   - `:heuristic`: for A* (default: Manhattan distance to `:end`)
   - `:allow-revisits?`: revisit points (default: false)
   - `:side-effect`: function to be called on every step (it can be `println` for debugging)
+  - `:return`: specify a key you're interested in. The available options are:
+    `:all :steps :current :queue :count :seen :costs :path` (default: :all)
 
-  When the traversal stops, returns a map with:
+  If `:return` is `:all` the function returns a map with:
 
   - `:current`: the current point (or `nil` if the queue ran out)
   - `:steps`: number of steps taken
@@ -500,10 +504,15 @@
   [algo {:keys [start end walls size size-x size-y
                 nb-func nb-num nb-cond end-cond
                 cost-fn heuristic steps-limit
-                allow-revisits? side-effect]
+                allow-revisits? side-effect
+                return]
          :or {nb-num 4
               walls  #{}
-              steps-limit 999999}}]
+              steps-limit 999999
+              return :all}}]
+  (when-not (allowed-result-keys return)
+    (throw (ex-info "aoc: unknown value for return"
+                    {:return return , :allowed allowed-result-keys})))
   (let [limit (long steps-limit)
         heuristic (or heuristic
                       (if end
@@ -525,16 +534,20 @@
         (when side-effect
           (side-effect {:pt current, :steps steps, :seen seen, :queue queue}))
         (if (or (nil? current)
-                (>= (long steps) limit)
+                (> (long steps) limit)
                 (end? current))
-          {:steps   steps
-           :current current
-           :count   (count seen)
-           :queue   queue
-           ; fns, so these are not built if not needed:
-           :seen    #(set (keys seen))
-           :costs   #(update-vals seen second)
-           :path    #(build-path current seen)}
+          (let [results {:steps   steps
+                         :current current
+                         :count   (count seen)
+                         :queue   queue
+                         ; fns, so these are not built if not needed:
+                         :seen    #(set (keys seen))
+                         :costs   #(update-vals seen second)
+                         :path    #(build-path current seen)}]
+            (if (= :all return)
+              results
+              (let [result (results return)]
+                (if (fn? result) (result) result))))
           (let [nbs (vec (nb-fn current))
                 len (count nbs)
                 steps (long steps)
